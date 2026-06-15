@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>管制刀具电商合规查询工具</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#165DFF',
+                        success: '#00B42A',
+                        danger: '#F53F3F',
+                        warning: '#FF7D00',
+                        dark: '#1D2129',
+                    },
+                },
+            }
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .gradient-bg {
+                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            }
+            .input-focus {
+                @apply focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- 头部 -->
+    <header class="gradient-bg text-white py-8 px-4">
+        <div class="max-w-5xl mx-auto">
+            <div class="flex items-center gap-3 mb-2">
+                <i class="fa fa-gavel text-3xl"></i>
+                <h1 class="text-3xl font-bold">管制刀具电商合规查询工具</h1>
+            </div>
+            <p class="text-white/80 text-lg">基于电商平台管制刀具管理规则，自动判定刀具是否可上架销售</p>
+        </div>
+    </header>
+
+    <main class="max-w-5xl mx-auto px-4 py-8">
+        <!-- 功能切换 -->
+        <div class="bg-white rounded-2xl shadow-card p-6 mb-8">
+            <div class="flex gap-4 mb-6">
+                <button id="tabManual" onclick="switchTab('manual')" class="flex-1 py-3 px-4 rounded-xl font-medium transition-all bg-primary text-white">
+                    <i class="fa fa-keyboard-o mr-2"></i>手动参数输入
+                </button>
+                <button id="tabImage" onclick="switchTab('image')" class="flex-1 py-3 px-4 rounded-xl font-medium transition-all bg-gray-100 text-gray-600 hover:bg-gray-200">
+                    <i class="fa fa-camera mr-2"></i>图片识别参数
+                </button>
+            </div>
+
+            <!-- 手动输入表单 -->
+            <div id="manualPanel">
+                <h2 class="text-xl font-semibold text-dark mb-4 flex items-center gap-2">
+                    <i class="fa fa-sliders text-primary"></i>
+                    刀具参数配置
+                </h2>
+                
+                <div class="grid md:grid-cols-2 gap-6">
+                    <!-- 刀具类型 -->
+                    <div>
+                        <label class="block text-gray-600 mb-2 font-medium">刀具类型 <span class="text-danger">*</span></label>
+                        <select id="knifeType" class="w-full px-4 py-3 border border-gray-200 rounded-xl input-focus">
+                            <option value="">请选择刀具类型</option>
+                            <option value="kitchen">厨用/居家类（菜刀、切肉刀、西瓜刀等）</option>
+                            <option value="stationery">文具类（裁纸刀、美工刀、壁纸刀等）</option>
+                            <option value="agricultural">农用类（砍柴刀、竹刀等）</option>
+                            <option value="folding">折叠刀具（折刀）</option>
+                            <option value="outdoor">户外刀具</option>
+                            <option value="martial">武术/工艺礼品刀</option>
+                            <option value="minority">少数民族用刀（藏刀、腰刀等）</option>
+                            <option value="mechanical">机械用（三棱刮刀）</option>
+                            <option value="military">军刺/刺刀/手刺</option>
+                            <option value="multi-blade">多刀刃刀具（2个及以上）</option>
+                            <option value="other">其他类型</option>
+                        </select>
+                    </div>
+
+                    <!-- 刀尖角度 -->
+                    <div>
+                        <label class="block text-gray-600 mb-2 font-medium">刀尖角度 <span class="text-danger">*</span></label>
+                        <select id="tipAngle" class="w-full px-4 py-3 border border-gray-200 rounded-xl input-focus">
+                            <option value="">请选择刀尖角度</option>
+                            <option value="less60">小于60度（锐角）</option>
+                            <option value="more60">大于60度（钝角）</option>
+                            <option value="unknown">无法判断</option>
+                        </select>
+                    </div>
+
+                    <!-- 刃长 -->
+                    <div>
+                        <label class="block text-gray-600 mb-2 font-medium">刃长（刀身长度）mm <span class="text-danger">*</span></label>
+                        <input type="number" id="bladeLength" placeholder="请输入刃长，单位：毫米" class="w-full px-4 py-3 border border-gray-200 rounded-xl input-focus">
+                    </div>
+
+                    <!-- 刀柄长 -->
+                    <div>
+                        <label class="block text-gray-600 mb-2 font-medium">刀柄长度 mm</label>
+                        <input type="number" id="handleLength" placeholder="请输入刀柄长度，单位：毫米" class="w-full px-4 py-3 border border-gray-200 rounded-xl input-focus">
+                    </div>
+
+                    <!-- 全刀长 -->
+                    <div>
+                        <label class="block text-gray-600 mb-2 font-medium">全刀总长度 mm</label>
+                        <input type="number" id="totalLength" placeholder="请输入全刀总长度，单位：毫米" class="w-full px-4 py-3 border border-gray-200 rounded-xl input-focus">
+                    </div>
+
+                    <!-- 刀身厚度 -->
+                    <div>
+                        <label class="block text-gray-600 mb-2 font-medium">刀身厚度 mm</label>
+                        <input type="number" id="bladeThickness" placeholder="请输入刀身厚度，单位：毫米" class="w-full px-4 py-3 border border-gray-200 rounded-xl input-focus">
+                    </div>
+                </div>
+
+                <!-- 特殊属性复选框 -->
+                <div class="mt-6">
+                    <label class="block text-gray-600 mb-3 font-medium">特殊属性（可多选）</label>
+                    <div class="grid md:grid-cols-3 gap-3">
+                        <label class="flex items-center gap-2 p-3 bg-gray-50 rounded-lg cursor-pointer hover:bg-gray-100 transition-all">
+                            <input type="checkbox" id="hasBloodGroove" class="w-4 h-4 text-primary">
+                            <span>带有血槽</span>
+                        </label>
+                        <label class="flex items-center gap-2 p-3 bg-gray-50 rounded-lg cursor-pointer hover:bg-gray-100 transition-all">
+                            <input type="checkbox" id="hasLock" class="w-4 h-4 text-primary">
+                            <span>带自锁/弹簧固定</span>
+                        </label>
+                        <label class="flex items-center gap-2 p-3 bg-gray-50 rounded-lg cursor-pointer hover:bg-gray-100 transition-all">
+                            <input type="checkbox" id="isSharpened" class="w-4 h-4 text-primary">
+                            <span>已开刃</span>
+                        </label>
+                        <label class="flex items-center gap-2 p-3 bg-gray-50 rounded-lg cursor-pointer hover:bg-gray-100 transition-all">
+                            <input type="checkbox" id="hasSpring" class="w-4 h-4 text-primary">
+                            <span>带弹簧助力</span>
+                        </label>
+                        <label class="flex items-center gap-2 p-3 bg-gray-50 rounded-lg cursor-pointer hover:bg-gray-100 transition-all">
+                            <input type="checkbox" id="isToy" class="w-4 h-4 text-primary">
+                            <span>玩具/模型类</span>
+                        </label>
+                        <label class="flex items-center gap-2 p-3 bg-gray-50 rounded-lg cursor-pointer hover:bg-gray-100 transition-all">
+                            <input type="checkbox" id="isUnsharpened" class="w-4 h-4 text-primary">
+                            <span>未开刃（工艺/收藏）</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="mt-6 flex gap-4">
+                    <button onclick="checkKnife()" class="flex-1 py-3 bg-primary text-white rounded-xl hover:bg-primary/90 transition-all font-medium flex items-center justify-center gap-2">
+                        <i class="fa fa-search"></i>
+                        开始合规检测
+                    </button>
+                    <button onclick="resetForm()" class="px-6 py-3 bg-gray-100 text-gray-600 rounded-xl hover:bg-gray-200 transition-all font-medium">
+                        <i class="fa fa-refresh mr-2"></i>重置
+                    </button>
+                </div>
+            </div>
+
+            <!-- 图片识别面板 -->
+            <div id="imagePanel" class="hidden">
+                <h2 class="text-xl font-semibold text-dark mb-4 flex items-center gap-2">
+                    <i class="fa fa-image text-primary"></i>
+                    图片参数识别
+                </h2>
+                <div class="border-2 border-dashed border-gray-300 rounded-xl p-8 text-center hover:border-primary transition-all cursor-pointer" onclick="document.getElementById('imageUpload').click()">
+                    <input type="file" id="imageUpload" accept="image/*" class="hidden" onchange="handleImageUpload(event)">
+                    <i class="fa fa-cloud-upload text-5xl text-gray-400 mb-4"></i>
+                    <p class="text-gray-600 mb-2">点击上传刀具图片，自动识别参数</p>
+                    <p class="text-gray-400 text-sm">支持 JPG、PNG 格式，建议包含尺子参照物</p>
+                </div>
+                <div id="imagePreview" class="mt-4 hidden">
+                    <img id="previewImg" class="max-h-64 mx-auto rounded-xl shadow-md">
+                    <p class="text-center text-gray-500 mt-2 text-sm">图片已上传，请手动填写参数（OCR功能需后端支持）</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 结果展示区域 -->
+        <div id="resultArea" class="hidden mb-8">
+            <div id="resultCard" class="rounded-2xl shadow-card p-6 transition-all">
+                <div id="resultHeader" class="flex items-center gap-3 mb-4">
+                    <div id="resultIcon" class="w-12 h-12 rounded-full flex items-center justify-center text-white text-xl"></div>
+                    <div>
+                        <h3 id="resultTitle" class="text-xl font-bold"></h3>
+                        <p id="resultSubtitle" class="text-gray-500"></p>
+                    </div>
+                </div>
+                <div id="resultContent" class="space-y-4">
+                </div>
+            </div>
+        </div>
+
+        <!-- 管制规则说明 -->
+        <div class="bg-white rounded-2xl shadow-card p-6 mb-8">
+            <h2 class="text-xl font-semibold text-dark mb-6 flex items-center gap-2">
+                <i class="fa fa-list-ul text-primary"></i>
+                电商平台管制刀具判定规则
+            </h2>
+
+            <div class="space-y-6">
+                <!-- 绝对禁止 -->
+                <div>
+                    <h3 class="font-semibold text-danger flex items-center gap-2 mb-3">
+                        <i class="fa fa-times-circle"></i>
+                        🔴 绝对禁止发布（命中即违规）
+                    </h3>
+                    <div class="grid md:grid-cols-2 gap-4">
+                        <div class="bg-danger/5 rounded-xl p-4 border border-danger/10">
+                            <h4 class="font-medium text-danger mb-2">类型直接禁止</h4>
+                            <ul class="text-sm text-gray-600 space-y-1">
+                                <li>• 少数民族用刀：藏刀、腰刀、靴刀、马刀</li>
+                                <li>• 机械用三棱刮刀</li>
+                                <li>• 三棱军刺、刺刀、手刺</li>
+                                <li>• 具有2个及以上刀刃的刀具</li>
+                            </ul>
+                        </div>
+                        <div class="bg-danger/5 rounded-xl p-4 border border-danger/10">
+                            <h4 class="font-medium text-danger mb-2">属性直接禁止</h4>
+                            <ul class="text-sm text-gray-600 space-y-1">
+                                <li>• 带有血槽的刀具</li>
+                                <li>• 弹簧或卡锁固定自锁的折叠刀具</li>
+                                <li>• 开刃的武术及工艺礼品刀具</li>
+                                <li>• 非特殊用途刃长超过150mm（15cm）</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 长度限制 -->
+                <div>
+                    <h3 class="font-semibold text-warning flex items-center gap-2 mb-3">
+                        <i class="fa fa-exclamation-triangle"></i>
+                        🟡 长度限制类（按类型区分）
+                    </h3>
+                    <div class="bg-warning/5 rounded-xl p-4 border border-warning/10">
+                        <div class="grid md:grid-cols-3 gap-4 text-sm">
+                            <div>
+                                <h5 class="font-medium text-warning mb-2">厨用/文具类</h5>
+                                <p class="text-gray-600">刀尖＞60°：刃长＞240mm 禁售</p>
+                                <p class="text-gray-600">刀尖＜60°：刃长＞180mm 禁售</p>
+                            </div>
+                            <div>
+                                <h5 class="font-medium text-warning mb-2">农用类</h5>
+                                <p class="text-gray-600">刀尖＞60°：刃长＞220mm 禁售</p>
+                                <p class="text-gray-600">刀尖＜60°：刃长＞150mm 禁售</p>
+                            </div>
+                            <div>
+                                <h5 class="font-medium text-warning mb-2">普通折叠刀</h5>
+                                <p class="text-gray-600">刃长＞110mm 禁售</p>
+                                <p class="text-gray-600">全刀长＞230mm 禁售</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 发布要求 -->
+                <div>
+                    <h3 class="font-semibold text-success flex items-center gap-2 mb-3">
+                        <i class="fa fa-check-circle"></i>
+                        🟢 允许发布但需满足要求
+                    </h3>
+                    <div class="bg-success/5 rounded-xl p-4 border border-success/10">
+                        <ul class="text-sm text-gray-600 space-y-2">
+                            <li class="flex items-start gap-2">
+                                <i class="fa fa-check text-success mt-1"></i>
+                                <span><strong>类目要求：</strong>必须发布在刀具相关类目下，填写完整属性信息（刀尖角度、刃长、刀柄长、是否开刃等）</span>
+                            </li>
+                            <li class="flex items-start gap-2">
+                                <i class="fa fa-check text-success mt-1"></i>
+                                <span><strong>玩具/模型类：</strong>标题须明示材质、注明"未开刃"，主图需尺子作参照物</span>
+                            </li>
+                            <li class="flex items-start gap-2">
+                                <i class="fa fa-check text-success mt-1"></i>
+                                <span><strong>户外刀具：</strong>主图须用尺子对照明示长度，标明刃长，刃长≤150mm</span>
+                            </li>
+                            <li class="flex items-start gap-2">
+                                <i class="fa fa-check text-success mt-1"></i>
+                                <span><strong>武术/工艺刀：</strong>标题必须明示"未开刃"，剑、长矛等冷兵器同理</span>
+                            </li>
+                            <li class="flex items-start gap-2">
+                                <i class="fa fa-check text-success mt-1"></i>
+                                <span><strong>展示要求：</strong>刀刃需水平展示，刀尖与尺子刻度对齐，使用量角器作参照物</span>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 快速查询 -->
+        <div class="bg-white rounded-2xl shadow-card p-6">
+            <h2 class="text-xl font-semibold text-dark mb-4 flex items-center gap-2">
+                <i class="fa fa-bolt text-primary"></i>
+                快速检测示例
+            </h2>
+            <div class="flex flex-wrap gap-2">
+                <button onclick="quickCheck('kitchen', 'more60', 200)" class="px-4 py-2 bg-gray-100 rounded-lg text-sm hover:bg-primary hover:text-white transition-all">
+                    厨用刀 刃长200mm 钝角
+                </button>
+                <button onclick="quickCheck('kitchen', 'more60', 250)" class="px-4 py-2 bg-gray-100 rounded-lg text-sm hover:bg-primary hover:text-white transition-all">
+                    厨用刀 刃长250mm 钝角
+                </button>
+                <button onclick="quickCheck('folding', 'less60', 100, true)" class="px-4 py-2 bg-gray-100 rounded-lg text-sm hover:bg-primary hover:text-white transition-all">
+                    自锁折刀 刃长100mm
+                </button>
+                <button onclick="quickCheck('outdoor', 'less60', 160)" class="px-4 py-2 bg-gray-100 rounded-lg text-sm hover:bg-primary hover:text-white transition-all">
+                    户外刀 刃长160mm
+                </button>
+                <button onclick="quickCheck('martial', 'more60', 300, false, true)" class="px-4 py-2 bg-gray-100 rounded-lg text-sm hover:bg-primary hover:text-white transition-all">
+                    武术剑 未开刃
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <!-- 页脚 -->
+    <footer class="bg-gray-100 py-6 mt-8">
+        <div class="max-w-5xl mx-auto px-4 text-center text-gray-500 text-sm">
+            <p>本工具基于电商平台管制刀具管理规则制作，仅供参考</p>
+            <p class="mt-1">最终合规性请以平台官方规则及当地公安部门规定为准</p>
+        </div>
+    </footer>
+
+    <script>
+        // 切换标签
+        function switchTab(tab) {
+            const manualBtn = document.getElementById('tabManual');
+            const imageBtn = document.getElementById('tabImage');
+            const manualPanel = document.getElementById('manualPanel');
+            const imagePanel = document.getElementById('imagePanel');
+
+            if (tab === 'manual') {
+                manualBtn.className = 'flex-1 py-3 px-4 rounded-xl font-medium transition-all bg-primary text-white';
+                imageBtn.className = 'flex-1 py-3 px-4 rounded-xl font-medium transition-all bg-gray-100 text-gray-600 hover:bg-gray-200';
+                manualPanel.classList.remove('hidden');
+                imagePanel.classList.add('hidden');
+            } else {
+                imageBtn.className = 'flex-1 py-3 px-4 rounded-xl font-medium transition-all bg-primary text-white';
+                manualBtn.className = 'flex-1 py-3 px-4 rounded-xl font-medium transition-all bg-gray-100 text-gray-600 hover:bg-gray-200';
+                imagePanel.classList.remove('hidden');
+                manualPanel.classList.add('hidden');
+            }
+        }
+
+        // 图片上传处理
+        function handleImageUpload(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    document.getElementById('previewImg').src = e.target.result;
+                    document.getElementById('imagePreview').classList.remove('hidden');
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        // 快速检测
+        function quickCheck(type, angle, bladeLen, hasLock = false, isUnsharpened = false) {
+            document.getElementById('knifeType').value = type;
+            document.getElementById('tipAngle').value = angle;
+            document.getElementById('bladeLength').value = bladeLen;
+            document.getElementById('hasLock').checked = hasLock;
+            document.getElementById('isUnsharpened').checked = isUnsharpened;
+            checkKnife();
+        }
+
+        // 重置表单
+        function resetForm() {
+            document.getElementById('knifeType').value = '';
+            document.getElementById('tipAngle').value = '';
+            document.getElementById('bladeLength').value = '';
+            document.getElementById('handleLength').value = '';
+            document.getElementById('totalLength').value = '';
+            document.getElementById('bladeThickness').value = '';
+            document.getElementById('hasBloodGroove').checked = false;
+            document.getElementById('hasLock').checked = false;
+            document.getElementById('isSharpened').checked = false;
+            document.getElementById('hasSpring').checked = false;
+            document.getElementById('isToy').checked = false;
+            document.getElementById('isUnsharpened').checked = false;
+            document.getElementById('resultArea').classList.add('hidden');
+        }
+
+        // 核心检测逻辑
+        function checkKnife() {
+            const knifeType = document.getElementById('knifeType').value;
+            const tipAngle = document.getElementById('tipAngle').value;
+            const bladeLength = parseFloat(document.getElementById('bladeLength').value);
+            const handleLength = parseFloat(document.getElementById('handleLength').value) || 0;
+            const totalLength = parseFloat(document.getElementById('totalLength').value) || 0;
+            const hasBloodGroove = document.getElementById('hasBloodGroove').checked;
+            const hasLock = document.getElementById('hasLock').checked;
+            const isSharpened = document.getElementById('isSharpened').checked;
+            const hasSpring = document.getElementById('hasSpring').checked;
+            const isToy = document.getElementById('isToy').checked;
+            const isUnsharpened = document.getElementById('isUnsharpened').checked;
+
+            // 验证必填项
+            if (!knifeType) {
+                alert('请选择刀具类型');
+                return;
+            }
+            if (!tipAngle) {
+                alert('请选择刀尖角度');
+                return;
+            }
+            if (isNaN(bladeLength)) {
+                alert('请输入刃长');
+                return;
+            }
+
+            const resultArea = document.getElementById('resultArea');
+            const resultCard = document.getElementById('resultCard');
+            const resultIcon = document.getElementById('resultIcon');
+            const resultTitle = document.getElementById('resultTitle');
+            const resultSubtitle = document.getElementById('resultSubtitle');
+            const resultContent = document.getElementById('resultContent');
+
+            let violations = [];
+            let warnings = [];
+            let suggestions = [];
+
+            // ========== 一级判定：绝对禁止 ==========
+            // 类型直接禁止
+            if (knifeType === 'minority') {
+                violations.push({
+                    rule: '类型直接禁止',
+                    desc: '少数民族用刀（藏刀、腰刀、靴刀、马刀等）属于管制刀具，禁止发布'
+                });
+            }
+            if (knifeType === 'mechanical') {
+                violations.push({
+                    rule: '类型直接禁止',
+                    desc: '机械用三棱刮刀属于管制刀具，禁止发布'
+                });
+            }
+            if (knifeType === 'military') {
+                violations.push({
+                    rule: '类型直接禁止',
+                    desc: '三棱军刺、刺刀、手刺属于管制刀具，禁止发布'
+                });
+            }
+            if (knifeType === 'multi-blade') {
+                violations.push({
+                    rule: '类型直接禁止',
+                    desc: '具有2个及以上刀刃的刀具属于管制刀具，禁止发布'
+                });
+            }
+
+            // 属性直接禁止
+            if (hasBloodGroove) {
+                violations.push({
+                    rule: '属性直接禁止',
+                    desc: '带有血槽的刀具属于管制刀具，禁止发布'
+                });
+            }
+            if (hasLock || hasSpring) {
+                violations.push({
+                    rule: '属性直接禁止',
+                    desc: '刀身展开后可被弹簧或卡锁固定自锁的折叠刀具属于管制刀具，禁止发布'
+                });
+            }
+
+            // 开刃的武术/工艺刀
+            if (knifeType === 'martial' && isSharpened && !isUnsharpened) {
+                violations.push({
+                    rule: '属性直接禁止',
+                    desc: '开刃的武术及工艺礼品刀具属于管制刀具，禁止发布'
+                });
+            }
+
+            // 非特殊用途超长
+            if (knifeType === 'other' && bladeLength > 150) {
+                violations.push({
+                    rule: '超长禁止',
+                    desc: `非特殊用途刀具刃长${bladeLength}mm，超过150mm限制，禁止发布`
+                });
+            }
+
+            // ========== 二级判定：长度限制 ==========
+            // 厨用/文具类
+            if (knifeType === 'kitchen' || knifeType === 'stationery') {
+                if (tipAngle === 'more60' && bladeLength > 240) {
+                    violations.push({
+                        rule: '厨用/文具类长度限制',
+                        desc: `刀尖角度大于60度，刃长${bladeLength}mm，超过240mm限制`
+                    });
+                }
+                if (tipAngle === 'less60' && bladeLength > 180) {
+                    violations.push({
+                        rule: '厨用/文具类长度限制',
+                        desc: `刀尖角度小于60度，刃长${bladeLength}mm，超过180mm限制`
+                    });
+                }
+                if (tipAngle === 'more60' && handleLength > 160) {
+                    warnings.push({
+                        rule: '厨用/文具类长度警告',
+                        desc: `刀柄长度${handleLength}mm，超过160mm，建议核实`
+                    });
+                }
+                if (tipAngle === 'less60' && handleLength > 140) {
+                    warnings.push({
+                        rule: '厨用/文具类长度警告',
+                        desc: `刀柄长度${handleLength}mm，超过140mm，建议核实`
+                    });
+                }
+                if (totalLength > 400 && tipAngle === 'more60') {
+                    warnings.push({
+                        rule: '厨用/文具类长度警告',
+                        desc: `全刀总长${totalLength}mm，超过400mm，建议核实`
+                    });
+                }
+                if (totalLength > 350 && tipAngle === 'less60') {
+                    warnings.push({
+                        rule: '厨用/文具类长度警告',
+                        desc: `全刀总长${totalLength}mm，超过350mm，建议核实`
+                    });
+                }
+            }
+
+            // 农用类
+            if (knifeType === 'agricultural') {
+                if (tipAngle === 'more60' && bladeLength > 220) {
+                    violations.push({
+                        rule: '农用类长度限制',
+                        desc: `刀尖角度大于60度，刃长${bladeLength}mm，超过220mm限制`
+                    });
+                }
+                if (tipAngle === 'less60' && bladeLength > 150) {
+                    violations.push({
+                        rule: '农用类长度限制',
+                        desc: `刀尖角度小于60度，刃长${bladeLength}mm，超过150mm限制`
+                    });
+                }
+            }
+
+            // 折叠刀（非自锁）
+            if (knifeType === 'folding' && !hasLock && !hasSpring) {
+                if (bladeLength > 110) {
+                    violations.push({
+                        rule: '折叠刀长度限制',
+                        desc: `普通折叠刀刃长${bladeLength}mm，超过110mm限制`
+                    });
+                }
+                if (totalLength > 230) {
+                    warnings.push({
+                        rule: '折叠刀长度警告',
+                        desc: `全刀总长${totalLength}mm，超过230mm，建议核实`
+                    });
+                }
+            }
+
+            // 户外刀
+            if (knifeType === 'outdoor') {
+                if (bladeLength > 150) {
+                    violations.push({
+                        rule: '户外刀长度限制',
+                        desc: `户外刀刃长${bladeLength}mm，超过150mm限制，禁止发布`
+                    });
+                } else {
+                    suggestions.push({
+                        type: '户外刀发布要求',
+                        desc: '主图须使用尺子对照物明示长度，同时标明刃长；商品描述须明确比例、刃长'
+                    });
+                }
+            }
+
+            // ========== 三级判定：发布要求 ==========
+            // 武术/工艺刀 - 未开刃
+            if (knifeType === 'martial' && isUnsharpened) {
+                suggestions.push({
+                    type: '武术/工艺刀发布要求',
+                    desc: '必须在商品标题里明示"未开刃"；剑、长矛、长枪等冷兵器同理'
+                });
+            }
+
+            // 玩具/模型类
+            if (isToy) {
+                suggestions.push({
+                    type: '玩具/模型类发布要求',
+                    desc: '商品标题里须明示材质、注明"未开刃"；商品信息中需写明刃长；主图需提供尺子为具体参照物'
+                });
+            }
+
+            // 通用发布建议
+            if (violations.length === 0) {
+                suggestions.push({
+                    type: '通用发布要求',
+                    desc: '须发布在对应刀具相关类目下；按要求填写完整属性信息（刀尖角度、刃长、刀柄长、是否开刃等）'
+                });
+                suggestions.push({
+                    type: '展示要求',
+                    desc: '展示刀具必须使用尺子、量角器作为参照物；刀刃需水平展示，刀尖与尺子刻度对齐'
+                });
+            }
+
+            // ========== 输出结果 ==========
+            resultArea.classList.remove('hidden');
+
+            if (violations.length > 0) {
+                // 违规 - 禁止发布
+                resultCard.className = 'rounded-2xl shadow-card p-6 transition-all bg-danger/5 border border-danger/20';
+                resultIcon.className = 'w-12 h-12 rounded-full flex items-center justify-center text-white text-xl bg-danger';
+                resultIcon.innerHTML = '<i class="fa fa-times"></i>';
+                resultTitle.className = 'text-xl font-bold text-danger';
+                resultTitle.textContent = '❌ 禁止发布 - 属于管制刀具';
+                resultSubtitle.textContent = `检测到 ${violations.length} 项违规项`;
+
+                let violationHtml = violations.map(v => `
+                    <div class="flex items-start gap-2">
+                        <i class="fa fa-times-circle text-danger mt-1"></i>
+                        <div>
+                            <span class="font-medium text-danger">${v.rule}：</span>
+                            <span class="text-gray-600">${v.desc}</span>
+                        </div>
+                    </div>
+                `).join('');
+
+                let warningHtml = warnings.length > 0 ? `
+                    <div class="mt-4 pt-4 border-t border-gray-200">
+                        <h4 class="font-medium text-warning mb-2">⚠️ 警告项：</h4>
+                        ${warnings.map(w => `
+                            <div class="flex items-start gap-2 text-sm">
+                                <i class="fa fa-exclamation-triangle text-warning mt-1"></i>
+                                <span class="text-gray-600">${w.desc}</span>
+                            </div>
+                        `).join('')}
+                    </div>
+                ` : '';
+
+                resultContent.innerHTML = `
+                    <div class="bg-white rounded-xl p-4">
+                        <h4 class="font-medium text-danger mb-3">🚫 违规明细：</h4>
+                        <div class="space-y-2">
+                            ${violationHtml}
+                        </div>
+                        ${warningHtml}
+                    </div>
+                    <div class="flex items-start gap-2 text-sm text-danger">
+                        <i class="fa fa-exclamation-circle mt-1"></i>
+                        <span><strong>重要提示：</strong>该刀具属于电商平台管制刀具范畴，上架销售将面临平台处罚及下架风险</span>
+                    </div>
+                `;
+            } else if (warnings.length > 0) {
+                // 有警告 - 需注意
+                resultCard.className = 'rounded-2xl shadow-card p-6 transition-all bg-warning/5 border border-warning/20';
+                resultIcon.className = 'w-12 h-12 rounded-full flex items-center justify-center text-white text-xl bg-warning';
+                resultIcon.innerHTML = '<i class="fa fa-exclamation-triangle"></i>';
+                resultTitle.className = 'text-xl font-bold text-warning';
+                resultTitle.textContent = '⚠️ 有条件允许 - 需注意限制';
+                resultSubtitle.textContent = '未命中核心禁售规则，但存在需要注意的限制项';
+
+                let suggestionHtml = suggestions.map(s => `
+                    <div class="flex items-start gap-2">
+                        <i class="fa fa-info-circle text-primary mt-1"></i>
+                        <div>
+                            <span class="font-medium text-primary">${s.type}：</span>
+                            <span class="text-gray-600">${s.desc}</span>
+                        </div>
+                    </div>
+                `).join('');
+
+                resultContent.innerHTML = `
+                    <div class="bg-white rounded-xl p-4">
+                        <h4 class="font-medium text-warning mb-3">⚠️ 注意事项：</h4>
+                        ${warnings.map(w => `
+                            <div class="flex items-start gap-2 mb-2">
+                                <i class="fa fa-exclamation-triangle text-warning mt-1"></i>
+                                <span class="text-gray-600">${w.desc}</span>
+                            </div>
+                        `).join('')}
+                        <div class="mt-4 pt-4 border-t border-gray-200">
+                            <h4 class="font-medium text-primary mb-3">📋 发布要求：</h4>
+                            <div class="space-y-2">
+                                ${suggestionHtml}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            } else {
+                // 通过 - 需满足发布要求
+                resultCard.className = 'rounded-2xl shadow-card p-6 transition-all bg-success/5 border border-success/20';
+                resultIcon.className = 'w-12 h-12 rounded-full flex items-center justify-center text-white text-xl bg-success';
+                resultIcon.innerHTML = '<i class="fa fa-check"></i>';
+                resultTitle.className = 'text-xl font-bold text-success';
+                resultTitle.textContent = '✅ 暂未检测到禁售属性';
+                resultSubtitle.textContent = '未命中管制刀具禁售规则';
+
+                let suggestionHtml = suggestions.map(s => `
+                    <div class="flex items-start gap-2">
+                        <i class="fa fa-check-circle text-success mt-1"></i>
+                        <div>
+                            <span class="font-medium">${s.type}：</span>
+                            <span class="text-gray-600">${s.desc}</span>
+                        </div>
+                    </div>
+                `).join('');
+
+                resultContent.innerHTML = `
+                    <div class="bg-white rounded-xl p-4">
+                        <div class="mb-3">
+                            <span class="text-gray-500 text-sm">检测参数：</span>
+                            <span class="font-medium">刃长${bladeLength}mm，刀尖${tipAngle === 'less60' ? '＜60°' : '＞60°'}</span>
+                        </div>
+                        <h4 class="font-medium text-success mb-3">📋 发布要求（必须遵守）：</h4>
+                        <div class="space-y-2">
+                            ${suggestionHtml}
+                        </div>
+                    </div>
+                    <div class="flex items-start gap-2 text-sm text-success">
+                        <i class="fa fa-info-circle mt-1"></i>
+                        <span><strong>温馨提示：</strong>本结果基于输入参数判定，请确保信息真实准确，并严格遵守平台发布规范</span>
+                    </div>
+                `;
+            }
+
+            // 滚动到结果
+            resultArea.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+    </script>
+</body>
+</html>

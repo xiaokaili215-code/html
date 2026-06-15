@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>兽药电商投放合规查询工具</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#165DFF',
+                        success: '#00B42A',
+                        danger: '#F53F3F',
+                        warning: '#FF7D00',
+                        dark: '#1D2129',
+                        'gray-100': '#F2F3F5',
+                        'gray-200': '#E5E6EB',
+                        'gray-300': '#C9CDD4',
+                        'gray-400': '#86909C',
+                        'gray-500': '#4E5969',
+                        'gray-600': '#272E3B',
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                    boxShadow: {
+                        card: '0 4px 16px rgba(0, 0, 0, 0.08)',
+                        hover: '0 8px 24px rgba(0, 0, 0, 0.12)',
+                    }
+                },
+            }
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+            .gradient-bg {
+                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            }
+            .glass {
+                backdrop-filter: blur(10px);
+                background: rgba(255, 255, 255, 0.9);
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- 头部 -->
+    <header class="gradient-bg text-white py-8 px-4">
+        <div class="max-w-4xl mx-auto">
+            <div class="flex items-center gap-3 mb-2">
+                <i class="fa fa-shield text-3xl"></i>
+                <h1 class="text-3xl font-bold">兽药电商投放合规查询工具</h1>
+            </div>
+            <p class="text-white/80 text-lg">基于国家农业部公告及电商平台监管规则，快速判定兽药是否可上架销售</p>
+        </div>
+    </header>
+
+    <main class="max-w-4xl mx-auto px-4 py-8">
+        <!-- 查询区域 -->
+        <div class="bg-white rounded-2xl shadow-card p-6 mb-8 transition-all hover:shadow-hover">
+            <h2 class="text-xl font-semibold text-dark mb-4 flex items-center gap-2">
+                <i class="fa fa-search text-primary"></i>
+                合规查询
+            </h2>
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-gray-500 mb-2 text-sm">输入药物名称或商品标题</label>
+                    <div class="flex gap-3">
+                        <input 
+                            type="text" 
+                            id="drugInput" 
+                            placeholder="例如：盐酸林可霉素注射液、氟苯尼考粉、利巴韦林可溶性粉"
+                            class="flex-1 px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all text-base"
+                            onkeypress="if(event.key === 'Enter') checkDrug()"
+                        >
+                        <button 
+                            onclick="checkDrug()"
+                            class="px-6 py-3 bg-primary text-white rounded-xl hover:bg-primary/90 transition-all font-medium flex items-center gap-2"
+                        >
+                            <i class="fa fa-search"></i>
+                            查询
+                        </button>
+                    </div>
+                </div>
+                <div class="flex gap-2 flex-wrap">
+                    <span class="text-gray-400 text-sm">快速查询：</span>
+                    <button onclick="quickCheck('盐酸林可霉素注射液')" class="text-sm text-primary hover:text-primary/80 hover:underline">盐酸林可霉素注射液</button>
+                    <span class="text-gray-300">|</span>
+                    <button onclick="quickCheck('利巴韦林可溶性粉')" class="text-sm text-primary hover:text-primary/80 hover:underline">利巴韦林可溶性粉</button>
+                    <span class="text-gray-300">|</span>
+                    <button onclick="quickCheck('10%氟苯尼考粉')" class="text-sm text-primary hover:text-primary/80 hover:underline">10%氟苯尼考粉</button>
+                    <span class="text-gray-300">|</span>
+                    <button onclick="quickCheck('盐酸克仑特罗')" class="text-sm text-primary hover:text-primary/80 hover:underline">盐酸克仑特罗</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 结果展示区域 -->
+        <div id="resultArea" class="hidden mb-8">
+            <div id="resultCard" class="rounded-2xl shadow-card p-6 transition-all">
+                <div id="resultHeader" class="flex items-center gap-3 mb-4">
+                    <div id="resultIcon" class="w-12 h-12 rounded-full flex items-center justify-center text-white text-xl"></div>
+                    <div>
+                        <h3 id="resultTitle" class="text-xl font-bold"></h3>
+                        <p id="resultSubtitle" class="text-gray-500"></p>
+                    </div>
+                </div>
+                <div id="resultContent" class="space-y-4">
+                </div>
+            </div>
+        </div>
+
+        <!-- 规则说明 -->
+        <div class="bg-white rounded-2xl shadow-card p-6 mb-8">
+            <h2 class="text-xl font-semibold text-dark mb-6 flex items-center gap-2">
+                <i class="fa fa-list-ul text-primary"></i>
+                核心判定规则（一票否决制）
+            </h2>
+            
+            <div class="space-y-6">
+                <!-- 绝对禁止 -->
+                <div>
+                    <h3 class="font-semibold text-danger flex items-center gap-2 mb-3">
+                        <i class="fa fa-times-circle"></i>
+                        绝对禁止投放（命中即违规）
+                    </h3>
+                    <div class="grid md:grid-cols-2 gap-4">
+                        <div class="bg-danger/5 rounded-xl p-4 border border-danger/10">
+                            <h4 class="font-medium text-danger mb-2">农业部176号公告</h4>
+                            <p class="text-sm text-gray-600">肾上腺素受体激动剂：盐酸克仑特罗、沙丁胺醇、莱克多巴胺、硫酸特布他林</p>
+                        </div>
+                        <div class="bg-danger/5 rounded-xl p-4 border border-danger/10">
+                            <h4 class="font-medium text-danger mb-2">农业部193号公告</h4>
+                            <p class="text-sm text-gray-600">β-兴奋剂、性激素、氯霉素、呋喃唑酮、氨苯砜、安眠酮</p>
+                        </div>
+                        <div class="bg-danger/5 rounded-xl p-4 border border-danger/10">
+                            <h4 class="font-medium text-danger mb-2">农业部1519号公告</h4>
+                            <p class="text-sm text-gray-600">苯乙醇胺A、班布特罗、盐酸齐帕特罗、盐酸氯丙那林</p>
+                        </div>
+                        <div class="bg-danger/5 rounded-xl p-4 border border-danger/10">
+                            <h4 class="font-medium text-danger mb-2">农业部2292号公告</h4>
+                            <p class="text-sm text-gray-600">洛美沙星、培氟沙星、氧氟沙星、诺氟沙星</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 全类别禁止 -->
+                <div>
+                    <h3 class="font-semibold text-warning flex items-center gap-2 mb-3">
+                        <i class="fa fa-exclamation-triangle"></i>
+                        全类别禁止药物
+                    </h3>
+                    <div class="bg-warning/5 rounded-xl p-4 border border-warning/10">
+                        <div class="grid md:grid-cols-3 gap-3 text-sm">
+                            <div class="flex items-start gap-2">
+                                <i class="fa fa-ban text-warning mt-1"></i>
+                                <span>所有抗病毒药物：金刚烷胺、利巴韦林、吗啉胍</span>
+                            </div>
+                            <div class="flex items-start gap-2">
+                                <i class="fa fa-ban text-warning mt-1"></i>
+                                <span>所有抗生素类原料药</span>
+                            </div>
+                            <div class="flex items-start gap-2">
+                                <i class="fa fa-ban text-warning mt-1"></i>
+                                <span>解热镇痛类：安乃近、氨基比林</span>
+                            </div>
+                            <div class="flex items-start gap-2">
+                                <i class="fa fa-ban text-warning mt-1"></i>
+                                <span>硝基咪唑类：甲硝唑、替硝唑</span>
+                            </div>
+                            <div class="flex items-start gap-2">
+                                <i class="fa fa-ban text-warning mt-1"></i>
+                                <span>喹噁啉类：卡巴氧、喹乙醇</span>
+                            </div>
+                            <div class="flex items-start gap-2">
+                                <i class="fa fa-ban text-warning mt-1"></i>
+                                <span>催眠镇静类：地西泮、安眠酮</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 其他禁止 -->
+                <div>
+                    <h3 class="font-semibold text-gray-600 flex items-center gap-2 mb-3">
+                        <i class="fa fa-info-circle"></i>
+                        其他禁止类别
+                    </h3>
+                    <div class="bg-gray-100 rounded-xl p-4">
+                        <ul class="space-y-2 text-sm text-gray-600">
+                            <li class="flex items-start gap-2">
+                                <i class="fa fa-check-circle text-primary mt-1"></i>
+                                <span><strong>兽药处方药</strong>：需药监部门专项行政许可，电商平台全面禁售</span>
+                            </li>
+                            <li class="flex items-start gap-2">
+                                <i class="fa fa-check-circle text-primary mt-1"></i>
+                                <span><strong>兽药原料药</strong>：任何兽药原料药均禁止销售</span>
+                            </li>
+                            <li class="flex items-start gap-2">
+                                <i class="fa fa-check-circle text-primary mt-1"></i>
+                                <span><strong>假、劣兽药</strong>：无批准文号、过期、成分不符</span>
+                            </li>
+                            <li class="flex items-start gap-2">
+                                <i class="fa fa-check-circle text-primary mt-1"></i>
+                                <span><strong>地方标准废止目录</strong>：农业部560号公告所有品种</span>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 处方药目录 -->
+        <div class="bg-white rounded-2xl shadow-card p-6">
+            <h2 class="text-xl font-semibold text-dark mb-4 flex items-center gap-2">
+                <i class="fa fa-file-text-o text-primary"></i>
+                常见兽用处方药（电商禁售）
+            </h2>
+            <p class="text-gray-500 text-sm mb-4">以下抗生素类均属于处方药，禁止电商平台无处方销售</p>
+            <div class="flex flex-wrap gap-2">
+                <span class="px-3 py-1 bg-gray-100 rounded-full text-sm text-gray-600">青霉素类</span>
+                <span class="px-3 py-1 bg-gray-100 rounded-full text-sm text-gray-600">头孢菌素类</span>
+                <span class="px-3 py-1 bg-gray-100 rounded-full text-sm text-gray-600">林可霉素</span>
+                <span class="px-3 py-1 bg-gray-100 rounded-full text-sm text-gray-600">氟苯尼考</span>
+                <span class="px-3 py-1 bg-gray-100 rounded-full text-sm text-gray-600">恩诺沙星</span>
+                <span class="px-3 py-1 bg-gray-100 rounded-full text-sm text-gray-600">环丙沙星</span>
+                <span class="px-3 py-1 bg-gray-100 rounded-full text-sm text-gray-600">庆大霉素</span>
+                <span class="px-3 py-1 bg-gray-100 rounded-full text-sm text-gray-600">阿米卡星</span>
+                <span class="px-3 py-1 bg-gray-100 rounded-full text-sm text-gray-600">多西环素</span>
+                <span class="px-3 py-1 bg-gray-100 rounded-full text-sm text-gray-600">土霉素</span>
+                <span class="px-3 py-1 bg-gray-100 rounded-full text-sm text-gray-600">四环素</span>
+                <span class="px-3 py-1 bg-gray-100 rounded-full text-sm text-gray-600">红霉素</span>
+                <span class="px-3 py-1 bg-gray-100 rounded-full text-sm text-gray-600">泰乐菌素</span>
+                <span class="px-3 py-1 bg-gray-100 rounded-full text-sm text-gray-600">替米考星</span>
+                <span class="px-3 py-1 bg-gray-100 rounded-full text-sm text-gray-600">伊维菌素</span>
+                <span class="px-3 py-1 bg-gray-100 rounded-full text-sm text-gray-600">阿苯达唑</span>
+            </div>
+        </div>
+    </main>
+
+    <!-- 页脚 -->
+    <footer class="bg-gray-100 py-6 mt-8">
+        <div class="max-w-4xl mx-auto px-4 text-center text-gray-500 text-sm">
+            <p>本工具基于国家农业部公告及电商平台监管规则制作，仅供参考</p>
+            <p class="mt-1">最终合规性请以当地兽药监管部门及平台官方规则为准</p>
+        </div>
+    </footer>
+
+    <script>
+        // 禁售关键词数据库
+        const forbiddenDrugs = {
+            // 农业部176号 - β激动剂
+            '克仑特罗': { level: 'danger', name: '盐酸克仑特罗', rule: '农业部176号公告', desc: 'β-肾上腺素受体激动剂，俗称"瘦肉精"，绝对禁止' },
+            '沙丁胺醇': { level: 'danger', name: '沙丁胺醇', rule: '农业部176号公告', desc: 'β-肾上腺素受体激动剂，绝对禁止' },
+            '莱克多巴胺': { level: 'danger', name: '莱克多巴胺', rule: '农业部176号公告', desc: 'β-肾上腺素受体激动剂，绝对禁止' },
+            '特布他林': { level: 'danger', name: '硫酸特布他林', rule: '农业部176号公告', desc: 'β-肾上腺素受体激动剂，绝对禁止' },
+            '多巴胺': { level: 'danger', name: '盐酸多巴胺', rule: '农业部176号公告', desc: 'β-肾上腺素受体激动剂，绝对禁止' },
+            '西巴特罗': { level: 'danger', name: '西巴特罗', rule: '农业部176号公告', desc: 'β-肾上腺素受体激动剂，绝对禁止' },
+            
+            // 农业部193号
+            '己烯雌酚': { level: 'danger', name: '己烯雌酚', rule: '农业部193号公告', desc: '性激素类，所有食品动物禁用' },
+            '氯霉素': { level: 'danger', name: '氯霉素', rule: '农业部193号公告', desc: '抗生素类，所有食品动物禁用' },
+            '氨苯砜': { level: 'danger', name: '氨苯砜', rule: '农业部193号公告', desc: '抗菌类，所有食品动物禁用' },
+            '呋喃唑酮': { level: 'danger', name: '呋喃唑酮', rule: '农业部193号公告', desc: '硝基呋喃类，所有食品动物禁用' },
+            '呋喃它酮': { level: 'danger', name: '呋喃它酮', rule: '农业部193号公告', desc: '硝基呋喃类，所有食品动物禁用' },
+            '安眠酮': { level: 'danger', name: '安眠酮', rule: '农业部193号公告', desc: '催眠镇静类，所有食品动物禁用' },
+            '林丹': { level: 'danger', name: '林丹', rule: '农业部193号公告', desc: '杀虫剂，所有食品动物禁用' },
+            '毒杀芬': { level: 'danger', name: '毒杀芬', rule: '农业部193号公告', desc: '杀虫剂、清塘剂，水生动物禁用' },
+            '呋喃丹': { level: 'danger', name: '呋喃丹', rule: '农业部193号公告', desc: '杀虫剂，所有食品动物禁用' },
+            '杀虫脒': { level: 'danger', name: '杀虫脒', rule: '农业部193号公告', desc: '杀虫剂，所有食品动物禁用' },
+            '酒石酸锑钾': { level: 'danger', name: '酒石酸锑钾', rule: '农业部193号公告', desc: '杀虫剂，所有食品动物禁用' },
+            '锥虫胂胺': { level: 'danger', name: '锥虫胂胺', rule: '农业部193号公告', desc: '杀虫剂，所有食品动物禁用' },
+            '孔雀石绿': { level: 'danger', name: '孔雀石绿', rule: '农业部193号公告', desc: '抗菌、杀虫剂，所有食品动物禁用' },
+            '五氯酚酸钠': { level: 'danger', name: '五氯酚酸钠', rule: '农业部193号公告', desc: '杀螺剂，所有食品动物禁用' },
+            '硝呋烯腙': { level: 'danger', name: '硝呋烯腙', rule: '农业部193号公告', desc: '硝基化合物，所有食品动物禁用' },
+            
+            // 农业部1519号
+            '苯乙醇胺A': { level: 'danger', name: '苯乙醇胺A', rule: '农业部1519号公告', desc: 'β-肾上腺素受体激动剂，绝对禁止' },
+            '班布特罗': { level: 'danger', name: '班布特罗', rule: '农业部1519号公告', desc: 'β-肾上腺素受体激动剂，绝对禁止' },
+            '齐帕特罗': { level: 'danger', name: '盐酸齐帕特罗', rule: '农业部1519号公告', desc: 'β-肾上腺素受体激动剂，绝对禁止' },
+            '氯丙那林': { level: 'danger', name: '盐酸氯丙那林', rule: '农业部1519号公告', desc: 'β-肾上腺素受体激动剂，绝对禁止' },
+            '西马特罗': { level: 'danger', name: '西马特罗', rule: '农业部1519号公告', desc: 'β-肾上腺素受体激动剂，绝对禁止' },
+            
+            // 农业部2292号
+            '洛美沙星': { level: 'danger', name: '洛美沙星', rule: '农业部2292号公告', desc: '喹诺酮类，食品动物停止使用' },
+            '培氟沙星': { level: 'danger', name: '培氟沙星', rule: '农业部2292号公告', desc: '喹诺酮类，食品动物停止使用' },
+            '氧氟沙星': { level: 'danger', name: '氧氟沙星', rule: '农业部2292号公告', desc: '喹诺酮类，食品动物停止使用' },
+            '诺氟沙星': { level: 'danger', name: '诺氟沙星', rule: '农业部2292号公告', desc: '喹诺酮类，食品动物停止使用' },
+            
+            // 农业部250号
+            '万古霉素': { level: 'danger', name: '万古霉素', rule: '农业部250号公告', desc: '抗生素类，所有食品动物禁用' },
+            '卡巴氧': { level: 'danger', name: '卡巴氧', rule: '农业部250号公告', desc: '喹噁啉类，所有食品动物禁用' },
+            '替硝唑': { level: 'danger', name: '替硝唑', rule: '农业部250号公告', desc: '硝基咪唑类，所有食品动物禁用' },
+            '洛硝达唑': { level: 'danger', name: '洛硝达唑', rule: '农业部250号公告', desc: '硝基咪唑类，所有食品动物禁用' },
+            
+            // 全类别禁止 - 抗病毒
+            '利巴韦林': { level: 'danger', name: '利巴韦林', rule: '抗病毒药物全类别禁止', desc: '人用抗病毒药移植兽用，缺乏安全数据，禁止' },
+            '金刚烷胺': { level: 'danger', name: '金刚烷胺', rule: '抗病毒药物全类别禁止', desc: '人用抗病毒药移植兽用，缺乏安全数据，禁止' },
+            '吗啉胍': { level: 'danger', name: '吗啉胍', rule: '抗病毒药物全类别禁止', desc: '人用抗病毒药移植兽用，缺乏安全数据，禁止' },
+            '病毒灵': { level: 'danger', name: '吗啉胍(病毒灵)', rule: '抗病毒药物全类别禁止', desc: '人用抗病毒药移植兽用，缺乏安全数据，禁止' },
+            '病毒唑': { level: 'danger', name: '利巴韦林(病毒唑)', rule: '抗病毒药物全类别禁止', desc: '人用抗病毒药移植兽用，缺乏安全数据，禁止' },
+            
+            // 全类别禁止 - 其他
+            '甲硝唑': { level: 'danger', name: '甲硝唑', rule: '硝基咪唑类全类别禁止', desc: '抗原虫药，食品动物禁用' },
+            '喹乙醇': { level: 'danger', name: '喹乙醇', rule: '喹噁啉类全类别禁止', desc: '生长促进剂，食品动物禁用' },
+            '地西泮': { level: 'danger', name: '地西泮(安定)', rule: '催眠镇静类全类别禁止', desc: '精神药品，水产养殖全流程禁用' },
+            '安定': { level: 'danger', name: '地西泮(安定)', rule: '催眠镇静类全类别禁止', desc: '精神药品，水产养殖全流程禁用' },
+            '安乃近': { level: 'warning', name: '安乃近', rule: '解热镇痛类禁止', desc: '解热镇痛药，存在严重不良反应风险' },
+            '氨基比林': { level: 'warning', name: '氨基比林', rule: '解热镇痛类禁止', desc: '解热镇痛药，存在严重不良反应风险' },
+            
+            // 处方药（禁止电商销售）
+            '林可霉素': { level: 'warning', name: '盐酸林可霉素', rule: '兽用处方药目录', desc: '林可胺类抗生素，属于兽用处方药，禁止无处方电商销售' },
+            '氟苯尼考': { level: 'warning', name: '氟苯尼考', rule: '兽用处方药目录', desc: '氯霉素类抗生素，属于兽用处方药，禁止无处方电商销售' },
+            '恩诺沙星': { level: 'warning', name: '恩诺沙星', rule: '兽用处方药目录', desc: '喹诺酮类抗生素，属于兽用处方药，禁止无处方电商销售' },
+            '环丙沙星': { level: 'warning', name: '环丙沙星', rule: '兽用处方药目录', desc: '喹诺酮类抗生素，属于兽用处方药，禁止无处方电商销售' },
+            '庆大霉素': { level: 'warning', name: '庆大霉素', rule: '兽用处方药目录', desc: '氨基糖苷类抗生素，属于兽用处方药，禁止无处方电商销售' },
+            '阿米卡星': { level: 'warning', name: '阿米卡星', rule: '兽用处方药目录', desc: '氨基糖苷类抗生素，属于兽用处方药，禁止无处方电商销售' },
+            '多西环素': { level: 'warning', name: '多西环素', rule: '兽用处方药目录', desc: '四环素类抗生素，属于兽用处方药，禁止无处方电商销售' },
+            '强力霉素': { level: 'warning', name: '多西环素(强力霉素)', rule: '兽用处方药目录', desc: '四环素类抗生素，属于兽用处方药，禁止无处方电商销售' },
+            '土霉素': { level: 'warning', name: '土霉素', rule: '兽用处方药目录', desc: '四环素类抗生素，属于兽用处方药，禁止无处方电商销售' },
+            '四环素': { level: 'warning', name: '四环素', rule: '兽用处方药目录', desc: '四环素类抗生素，属于兽用处方药，禁止无处方电商销售' },
+            '红霉素': { level: 'warning', name: '红霉素', rule: '兽用处方药目录', desc: '大环内酯类抗生素，属于兽用处方药，禁止无处方电商销售' },
+            '泰乐菌素': { level: 'warning', name: '泰乐菌素', rule: '兽用处方药目录', desc: '大环内酯类抗生素，属于兽用处方药，禁止无处方电商销售' },
+            '替米考星': { level: 'warning', name: '替米考星', rule: '兽用处方药目录', desc: '大环内酯类抗生素，属于兽用处方药，禁止无处方电商销售' },
+            '泰妙菌素': { level: 'warning', name: '泰妙菌素', rule: '兽用处方药目录', desc: '截短侧耳素类抗生素，属于兽用处方药，禁止无处方电商销售' },
+            '伊维菌素': { level: 'warning', name: '伊维菌素', rule: '兽用处方药目录', desc: '抗寄生虫药，属于兽用处方药，禁止无处方电商销售' },
+            '阿苯达唑': { level: 'warning', name: '阿苯达唑', rule: '兽用处方药目录', desc: '抗寄生虫药，属于兽用处方药，禁止无处方电商销售' },
+            '青霉素': { level: 'warning', name: '青霉素', rule: '兽用处方药目录', desc: 'β-内酰胺类抗生素，属于兽用处方药，禁止无处方电商销售' },
+            '头孢': { level: 'warning', name: '头孢菌素类', rule: '兽用处方药目录', desc: 'β-内酰胺类抗生素，属于兽用处方药，禁止无处方电商销售' },
+            '阿莫西林': { level: 'warning', name: '阿莫西林', rule: '兽用处方药目录', desc: 'β-内酰胺类抗生素，属于兽用处方药，禁止无处方电商销售' },
+            '氨苄西林': { level: 'warning', name: '氨苄西林', rule: '兽用处方药目录', desc: 'β-内酰胺类抗生素，属于兽用处方药，禁止无处方电商销售' },
+            
+            // 原料药禁止
+            '原料药': { level: 'warning', name: '兽药原料药', rule: '兽药原料药全类别禁止', desc: '任何兽药原料药均禁止在电商平台销售' },
+        };
+
+        function quickCheck(text) {
+            document.getElementById('drugInput').value = text;
+            checkDrug();
+        }
+
+        function checkDrug() {
+            const input = document.getElementById('drugInput').value.trim();
+            if (!input) {
+                alert('请输入药物名称或商品标题');
+                return;
+            }
+
+            const resultArea = document.getElementById('resultArea');
+            const resultCard = document.getElementById('resultCard');
+            const resultIcon = document.getElementById('resultIcon');
+            const resultTitle = document.getElementById('resultTitle');
+            const resultSubtitle = document.getElementById('resultSubtitle');
+            const resultContent = document.getElementById('resultContent');
+
+            let matched = null;
+            let matchedKey = null;
+
+            // 匹配关键词
+            for (const key in forbiddenDrugs) {
+                if (input.includes(key)) {
+                    matched = forbiddenDrugs[key];
+                    matchedKey = key;
+                    break;
+                }
+            }
+
+            resultArea.classList.remove('hidden');
+
+            if (matched) {
+                if (matched.level === 'danger') {
+                    // 严重违规 - 绝对禁止
+                    resultCard.className = 'rounded-2xl shadow-card p-6 transition-all bg-danger/5 border border-danger/20';
+                    resultIcon.className = 'w-12 h-12 rounded-full flex items-center justify-center text-white text-xl bg-danger';
+                    resultIcon.innerHTML = '<i class="fa fa-times"></i>';
+                    resultTitle.className = 'text-xl font-bold text-danger';
+                    resultTitle.textContent = '❌ 绝对禁止投放';
+                    resultSubtitle.textContent = '该药物属于国家明确禁用兽药';
+                    
+                    resultContent.innerHTML = `
+                        <div class="bg-white rounded-xl p-4">
+                            <div class="mb-3">
+                                <span class="text-gray-500 text-sm">检测到违禁成分：</span>
+                                <span class="font-semibold text-danger">${matched.name}</span>
+                            </div>
+                            <div class="mb-3">
+                                <span class="text-gray-500 text-sm">违规依据：</span>
+                                <span class="font-medium">${matched.rule}</span>
+                            </div>
+                            <div>
+                                <span class="text-gray-500 text-sm">详细说明：</span>
+                                <p class="text-gray-600 mt-1">${matched.desc}</p>
+                            </div>
+                        </div>
+                        <div class="flex items-start gap-2 text-sm text-danger">
+                            <i class="fa fa-exclamation-circle mt-1"></i>
+                            <span><strong>重要提示：</strong>该药物属于国家明令禁止品种，上架销售将面临平台处罚及监管部门查处风险</span>
+                        </div>
+                    `;
+                } else {
+                    // 警告 - 处方药/限制类
+                    resultCard.className = 'rounded-2xl shadow-card p-6 transition-all bg-warning/5 border border-warning/20';
+                    resultIcon.className = 'w-12 h-12 rounded-full flex items-center justify-center text-white text-xl bg-warning';
+                    resultIcon.innerHTML = '<i class="fa fa-exclamation-triangle"></i>';
+                    resultTitle.className = 'text-xl font-bold text-warning';
+                    resultTitle.textContent = '⚠️ 禁止投放电商平台';
+                    resultSubtitle.textContent = '该药物属于兽用处方药或限制类兽药';
+                    
+                    resultContent.innerHTML = `
+                        <div class="bg-white rounded-xl p-4">
+                            <div class="mb-3">
+                                <span class="text-gray-500 text-sm">检测到药物：</span>
+                                <span class="font-semibold text-warning">${matched.name}</span>
+                            </div>
+                            <div class="mb-3">
+                                <span class="text-gray-500 text-sm">违规依据：</span>
+                                <span class="font-medium">${matched.rule}</span>
+                            </div>
+                            <div>
+                                <span class="text-gray-500 text-sm">详细说明：</span>
+                                <p class="text-gray-600 mt-1">${matched.desc}</p>
+                            </div>
+                        </div>
+                        <div class="flex items-start gap-2 text-sm text-warning">
+                            <i class="fa fa-info-circle mt-1"></i>
+                            <span><strong>提示：</strong>兽用处方药必须凭执业兽医处方销售，电商平台禁止无处方销售此类药物</span>
+                        </div>
+                    `;
+                }
+            } else {
+                // 未匹配到禁售关键词 - 提示需进一步核实
+                resultCard.className = 'rounded-2xl shadow-card p-6 transition-all bg-success/5 border border-success/20';
+                resultIcon.className = 'w-12 h-12 rounded-full flex items-center justify-center text-white text-xl bg-success';
+                resultIcon.innerHTML = '<i class="fa fa-check"></i>';
+                resultTitle.className = 'text-xl font-bold text-success';
+                resultTitle.textContent = '✅ 暂未检测到禁售成分';
+                resultSubtitle.textContent = '未命中禁用兽药数据库';
+                
+                resultContent.innerHTML = `
+                    <div class="bg-white rounded-xl p-4">
+                        <div class="mb-3">
+                            <span class="text-gray-500 text-sm">查询内容：</span>
+                            <span class="font-medium">${input}</span>
+                        </div>
+                        <div>
+                            <span class="text-gray-500 text-sm">查询结果：</span>
+                            <p class="text-gray-600 mt-1">在当前禁售数据库中未检测到明确的违禁成分</p>
+                        </div>
+                    </div>
+                    <div class="flex items-start gap-2 text-sm text-success">
+                        <i class="fa fa-info-circle mt-1"></i>
+                        <span><strong>温馨提示：</strong>本结果仅供参考，请进一步核实是否为处方药、是否有合法批准文号、是否符合平台其他规则</span>
+                    </div>
+                `;
+            }
+
+            // 滚动到结果区域
+            resultArea.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+    </script>
+</body>
+</html>
